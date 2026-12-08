@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>实验初中作息时间课程表设计系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --secondary: #64748b;
+            --border: #cbd5e1;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --highlight-bg: #fef08a;
+            --highlight-text: #b91c1c;
+        }
+
+        /* 强制字体：英文 Times New Roman，中文 宋体 */
+        body, table, input, button, select {
+            font-family: "Times New Roman", "SimSun", "宋体", serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 控制面板美化 */
+        .control-panel {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            width: 100%;
+            max-width: 1300px;
+            margin-bottom: 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            box-sizing: border-box;
+        }
+
+        .panel-section h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 16px;
+            color: var(--primary);
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .input-group label {
+            width: 80px;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--secondary);
+            flex-shrink: 0;
+        }
+
+        .input-group input, .input-group select {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+            min-width: 0;
+            background-color: #f8fafc;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--accent-blue);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        /* 科目标签美化 */
+        .subject-tag {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 6px;
+            margin: 0 6px 6px 0;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--primary);
+            border: 1px solid #e2e8f0;
+        }
+        .subject-tag button {
+            background: none; border: none; color: var(--accent-red);
+            cursor: pointer; font-weight: bold; padding: 0 0 0 8px; font-size: 14px;
+        }
+
+        /* 老师网格 3x3 美化 */
+        .teacher-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3列 */
+            gap: 10px;
+        }
+
+        .teacher-grid .input-group {
+            margin-bottom: 0;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 4px 8px;
+        }
+
+        .teacher-grid .input-group label {
+            width: 40px;
+            font-size: 13px;
+        }
+
+        .teacher-grid .input-group input {
+            border: none;
+            background: transparent;
+            padding: 6px 4px;
+            box-shadow: none;
+        }
+        .teacher-grid .input-group input:focus {
+            background: #ffffff;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+            border-radius: 4px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn-blue { background-color: var(--accent-blue); }
+        .btn-green { background-color: var(--accent-green); }
+        .btn-red { background-color: var(--accent-red); }
+        .btn-gray { background-color: var(--secondary); }
+
+        /* 课表区域美化 */
+        .timetable-wrapper {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 1300px;
+            overflow-x: auto;
+            box-sizing: border-box;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background-color: #ffffff;
+            text-align: center;
+            border: 2px solid var(--primary);
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            padding: 10px 4px;
+            word-wrap: break-word;
+            font-size: 15px;
+            color: #000000 !important;
+            font-weight: bold !important;
+            white-space: pre-wrap;
+            vertical-align: middle;
+        }
+
+        th { background-color: #f1f5f9; }
+
+        .main-title { font-size: 24px; padding: 16px; border-bottom: 2px solid var(--primary); }
+        .class-header { font-size: 16px; padding: 12px; background-color: #f8fafc; }
+        .time-col { width: 110px; background-color: #f8fafc; }
+        .special-row td { background-color: #f8fafc; }
+
+        .highlight-cell {
+            background-color: var(--highlight-bg) !important;
+            color: var(--highlight-text) !important;
+        }
+
+        [contenteditable="true"] { cursor: text; transition: background 0.2s; }
+        [contenteditable="true"]:hover { background-color: #f1f5f9; }
+        .edit-mode [contenteditable="true"]:focus { background-color: #eff6ff; outline: 2px solid var(--accent-blue); }
+
+        /* 悬停提示 */
+        .tooltip-cell { position: relative; }
+        .tooltip-cell:hover::after {
+            content: attr(data-teacher);
+            position: absolute;
+            bottom: 100%; left: 50%;
+            transform: translateX(-50%) translateY(-5px);
+            background-color: var(--primary); color: #fff;
+            padding: 8px 14px; border-radius: 6px;
+            font-size: 13px; white-space: nowrap; z-index: 10;
+            pointer-events: none; font-weight: normal !important;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .tooltip-cell:hover::before {
+            content: ''; position: absolute;
+            bottom: 100%; left: 50%; transform: translateX(-50%);
+            border-width: 5px; border-style: solid;
+            border-color: var(--primary) transparent transparent transparent; z-index: 10;
+            pointer-events: none;
+        }
+        .tooltip-cell[data-teacher=""]:hover::after,
+        .tooltip-cell[data-teacher=""]:hover::before { display: none; }
+
+        /* 手机端适配 */
+        @media (max-width: 768px) {
+            .control-panel { grid-template-columns: 1fr; padding: 15px; gap: 15px; }
+            .teacher-grid { grid-template-columns: repeat(2, 1fr); } /* 手机端老师列表改为2列 */
+            body { padding: 10px; }
+            .main-title { font-size: 18px; padding: 10px; }
+            .btn-group { flex-direction: column; }
+            .btn { width: 100%; }
+        }
+
+        @media print {
+            .control-panel, .btn-group { display: none !important; }
+            body { background: white; padding: 0; }
+            .timetable-wrapper { box-shadow: none; padding: 0; max-width: 100%; overflow: visible; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="control-panel">
+        <div class="panel-section">
+            <h3>⚙️ 基础信息与科目管理</h3>
+            <div class="input-group">
+                <label>时间表命名</label>
+                <input type="text" id="scheduleName" value="冬季作息时间">
+            </div>
+            <div class="input-group">
+                <label>左侧班级</label>
+                <input type="text" id="class1Name" value="九(13)班">
+            </div>
+            <div class="input-group">
+                <label>右侧班级</label>
+                <input type="text" id="class2Name" value="九(14)班">
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <label style="font-weight: bold; font-size: 14px; color: var(--secondary);">📚 科目管理</label>
+                <div id="subjectTags" style="margin-top: 10px;"></div>
+                <div class="input-group" style="margin-top: 12px;">
+                    <input type="text" id="newSubjectInput" placeholder="输入新科目（如：体育）">
+                    <button class="btn btn-blue" id="addSubjectBtn" style="margin-left: 10px; padding: 10px 16px;">➕ 添加</button>
+                </div>
+            </div>
+
+            <div class="input-group" style="margin-top: 20px;">
+                <label>🌟 高亮</label>
+                <select id="highlightSelect">
+                    <option value="">不开启高亮</option>
+                </select>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn btn-gray" id="toggleEditBtn">🔓 开启编辑模式</button>
+                <button class="btn btn-green" id="exportBtn">📸 导出图片</button>
+                <button class="btn btn-red" id="resetBtn">🔄 重置</button>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <h3>👨‍🏫 科任老师设置 <span style="font-size: 12px; font-weight: normal; color: var(--secondary); margin-left: 10px;">（悬停课表显示）</span></h3>
+            <div class="teacher-grid" id="teacherInputs"></div>
+        </div>
+    </div>
+
+    <div class="timetable-wrapper" id="timetableWrapper">
+        <table id="timetable">
+            <thead>
+                <tr>
+                    <th colspan="13" class="main-title" id="displayScheduleName">实验初中作息时间课程表</th>
+                </tr>
+                <tr>
+                    <th colspan="6" class="class-header" id="displayClass1Name">九(13)班课程表</th>
+                    <th colspan="1" class="class-header" style="background-color: #e2e8f0;">班级 / 时间</th>
+                    <th colspan="6" class="class-header" id="displayClass2Name">九(14)班课程表</th>
+                </tr>
+                <tr>
+                    <th style="width: 60px;">节数</th>
+                    <th>星期一</th>
+                    <th>星期二</th>
+                    <th>星期三</th>
+                    <th>星期四</th>
+                    <th>星期五</th>
+                    <th class="time-col">时间</th>
+                    <th style="width: 60px;">节数</th>
+                    <th>星期一</th>
+                    <th>星期二</th>
+                    <th>星期三</th>
+                    <th>星期四</th>
+                    <th>星期五</th>
+                </tr>
+            </thead>
+            <tbody id="timetableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // 数据版本号，用于强制覆盖旧缓存
+        const DATA_VERSION = '3.0';
+
+        let subjects = ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '道法', '地理'];
+        
+        let teachers = {
+            '语文': '张三', '数学': '李四', '英语': '王五', 
+            '物理': '赵六', '化学': '孙七', '生物': '周八', 
+            '历史': '吴九', '道法': '郑十', '地理': '陈十一'
+        };
+
+        // 修正后的默认数据：早读强制全称，且用斜杠分隔
+        const defaultRowsConfig = [
+            { type: 'special', name: '早餐', time: '7:00-7:15' },
+            { type: 'normal', name: '早读', time: '7:15-8:00', 
+              class1: ['语文/语文', '外语/外语', '语文/历史', '外语/语文', '道法/外语'], 
+              class2: ['道法/外语', '语文/语文', '外语/语文', '语文/外语', '外语/历史'] 
+            },
+            { type: 'normal', name: '第一节', time: '8:15-8:55', class1: ['语文', '物理', '数学', '语文', '英语'], class2: ['英语', '英语', '历史', '英语', '物理'] },
+            { type: 'normal', name: '第二节', time: '9:30-10:15', class1: ['数学', '语文', '化学', '体育', '语文'], class2: ['物理', '数学', '道法', '数学', '英语'] },
+            { type: 'normal', name: '第三节', time: '10:25-11:05', class1: ['数学', '英语', '英语', '班会', '化学'], class2: ['语文', '历史', '数学', '体育', '语文'] },
+            { type: 'normal', name: '第四节', time: '11:20-12:10', class1: ['道法', '数学', '语文', '英语', '数学'], class2: ['英语', '道法', '语文', '语文', '体育'] },
+            { type: 'special', name: '课前准备', time: '14:15-14:30' },
+            { type: 'normal', name: '第五节', time: '14:30-15:15', class1: ['化学', '化学', '历史', '历史', '语文'], class2: ['历史', '语文', '数学', '化学', '语文'] },
+            { type: 'normal', name: '第六节', time: '15:30-16:10', class1: ['英语', '历史', '道法', '物理', '英语'], class2: ['数学', '化学', '英语', '道法', '数学'] },
+            { type: 'normal', name: '第七节', time: '16:25-17:10', class1: ['物理', '道法', '数学', '数学', '班会'], class2: ['化学', '物理', '化学', '物理', '班会'] },
+            { type: 'special', name: '晚餐', time: '17:00-17:30' },
+            { type: 'normal', name: '晚拖', time: '17:30-19:30', class1: ['语文', '化学', '数学', '英语', '物理'], class2: ['化学', '物理', '语文', '历史', '数学'] }
+        ];
+
+        let currentRowsConfig = JSON.parse(JSON.stringify(defaultRowsConfig));
+        let isEditMode = false;
+        let highlightSubject = '';
+
+        function init() {
+            loadFromLocalStorage();
+            // 强制检查并修正早读数据（防止旧数据导致高亮失败）
+            fixEarlyReadingData();
+            
+            renderSubjectTags();
+            renderTeacherInputs();
+            renderHighlightSelect();
+            renderTable();
+            bindEvents();
+        }
+
+        // 修正早读数据，确保写全“语文/语文”，替换掉旧的“语/语”
+        function fixEarlyReadingData() {
+            currentRowsConfig.forEach(row => {
+                if (row.name === '早读' || row.name === '晚拖') {
+                    ['class1', 'class2'].forEach(classKey => {
+                        if (row[classKey]) {
+                            row[classKey] = row[classKey].map(item => {
+                                if (item === '语/语') return '语文/语文';
+                                if (item === '外/外') return '外语/外语';
+                                if (item === '语/史') return '语文/历史';
+                                if (item === '外/语') return '外语/语文';
+                                if (item === '道/外') return '道法/外语';
+                                if (item === '外/史') return '外语/历史';
+                                return item;
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        function renderSubjectTags() {
+            const container = document.getElementById('subjectTags');
+            container.innerHTML = '';
+            subjects.forEach(sub => {
+                const tag = document.createElement('div');
+                tag.className = 'subject-tag';
+                tag.innerHTML = `<span>${sub}</span><button onclick="deleteSubject('${sub}')">✕</button>`;
+                container.appendChild(tag);
+            });
+        }
+
+        function renderTeacherInputs() {
+            const container = document.getElementById('teacherInputs');
+            container.innerHTML = '';
+            subjects.forEach(sub => {
+                const div = document.createElement('div');
+                div.className = 'input-group';
+                div.innerHTML = `<label>${sub}</label><input type="text" class="teacher-input" data-subject="${sub}" value="${teachers[sub] || ''}" placeholder="姓名">`;
+                container.appendChild(div);
+            });
+
+            document.querySelectorAll('.teacher-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    teachers[e.target.getAttribute('data-subject')] = e.target.value.trim();
+                    updateTableTooltips();
+                    saveToLocalStorage();
+                });
+            });
+        }
+
+        function renderHighlightSelect() {
+            const select = document.getElementById('highlightSelect');
+            select.innerHTML = '<option value="">不开启高亮</option>';
+            subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub; opt.textContent = sub;
+                select.appendChild(opt);
+            });
+            select.value = highlightSubject;
+        }
+
+        function addSubject() {
+            const input = document.getElementById('newSubjectInput');
+            const newSub = input.value.trim();
+            if (newSub && !subjects.includes(newSub)) {
+                subjects.push(newSub);
+                renderSubjectTags(); renderTeacherInputs(); renderHighlightSelect(); applyHighlight();
+                saveToLocalStorage(); input.value = '';
+            }
+        }
+
+        window.deleteSubject = function(sub) {
+            if (confirm(`确定要删除科目 "${sub}" 吗？`)) {
+                subjects = subjects.filter(s => s !== sub);
+                delete teachers[sub];
+                renderSubjectTags(); renderTeacherInputs(); renderHighlightSelect(); applyHighlight();
+                saveToLocalStorage();
+            }
+        };
+
+        function renderTable() {
+            const tbody = document.getElementById('timetableBody');
+            tbody.innerHTML = '';
+
+            currentRowsConfig.forEach((row, rowIndex) => {
+                const tr = document.createElement('tr');
+                
+                if (row.type === 'special') {
+                    tr.className = 'special-row';
+                    tr.innerHTML = `
+                        <td colspan="6">${row.name}</td>
+                        <td class="time-col" data-row="${rowIndex}" data-field="time">${row.time}</td>
+                        <td colspan="6">${row.name}</td>
+                    `;
+                } else {
+                    let html = `<td data-row="${rowIndex}" data-field="name">${row.name}</td>`;
+                    // 左侧班级：将 / 替换为 <br> 实现上下换行
+                    row.class1.forEach((sub, i) => {
+                        const displaySub = sub.replace(/\//g, '<br>');
+                        html += `<td class="tooltip-cell" data-teacher="" data-row="${rowIndex}" data-field="class1" data-col="${i}">${displaySub}</td>`;
+                    });
+                    html += `<td class="time-col" data-row="${rowIndex}" data-field="time">${row.time}</td>`;
+                    html += `<td data-row="${rowIndex}" data-field="name">${row.name}</td>`;
+                    // 右侧班级
+                    row.class2.forEach((sub, i) => {
+                        const displaySub = sub.replace(/\//g, '<br>');
+                        html += `<td class="tooltip-cell" data-teacher="" data-row="${rowIndex}" data-field="class2" data-col="${i}">${displaySub}</td>`;
+                    });
+                    tr.innerHTML = html;
+                }
+                tbody.appendChild(tr);
+            });
+
+            bindTableEvents();
+            updateTableTooltips();
+            applyHighlight();
+        }
+
+        function bindTableEvents() {
+            const tbody = document.getElementById('timetableBody');
+            tbody.oninput = function(e) {
+                if (!isEditMode) return;
+                const td = e.target;
+                const rowIndex = td.getAttribute('data-row');
+                const field = td.getAttribute('data-field');
+                const col = td.getAttribute('data-col');
+                let text = td.innerText.trim().replace(/\n/g, '/');
+
+                if (rowIndex !== null && field) {
+                    if (field === 'time') {
+                        currentRowsConfig[rowIndex].time = text;
+                        syncRowEdit(rowIndex, 'time', text);
+                    } else if (field === 'name') {
+                        currentRowsConfig[rowIndex].name = text;
+                        syncRowEdit(rowIndex, 'name', text);
+                    } else if (field === 'class1') {
+                        currentRowsConfig[rowIndex].class1[col] = text;
+                        handleCellInput(td);
+                    } else if (field === 'class2') {
+                        currentRowsConfig[rowIndex].class2[col] = text;
+                        handleCellInput(td);
+                    }
+                    applyHighlight();
+                    saveToLocalStorage();
+                }
+            };
+        }
+
+        function syncRowEdit(rowIndex, field, text) {
+            const tds = document.querySelectorAll(`#timetableBody td[data-row="${rowIndex}"][data-field="${field}"]`);
+            tds.forEach(td => {
+                if (td.innerText.replace(/\n/g, '/') !== text) {
+                    td.innerText = text;
+                }
+            });
+        }
+
+        function handleCellInput(td) {
+            let text = td.innerText.trim();
+            const parts = text.split(/[\/\n\s]+/).filter(p => p.length > 0);
+            let matchedTeachers = [];
+            
+            parts.forEach(part => {
+                for (let sub of subjects) {
+                    if (part.includes(sub) || 
+                        (sub === '语文' && part.includes('语')) || 
+                        (sub === '数学' && part.includes('数')) || 
+                        (sub === '英语' && (part.includes('英') || part.includes('外'))) || 
+                        (sub === '物理' && part.includes('物')) || 
+                        (sub === '化学' && part.includes('化')) || 
+                        (sub === '生物' && part.includes('生')) || 
+                        (sub === '历史' && part.includes('史')) || 
+                        (sub === '道法' && part.includes('道')) || 
+                        (sub === '地理' && part.includes('地'))) {
+                        
+                        const teacherName = teachers[sub] ? `${sub}：${teachers[sub]}` : '';
+                        if (teacherName && !matchedTeachers.includes(teacherName)) {
+                            matchedTeachers.push(teacherName);
+                        }
+                        break;
+                    }
+                }
+            });
+            td.setAttribute('data-teacher', matchedTeachers.join(' / '));
+        }
+
+        function updateTableTooltips() {
+            document.querySelectorAll('.tooltip-cell').forEach(td => handleCellInput(td));
+        }
+
+        // 重写高亮逻辑，完美支持带换行符和斜杠的单元格
+        function applyHighlight() {
+            const tds = document.querySelectorAll('#timetableBody td');
+            tds.forEach(td => {
+                td.classList.remove('highlight-cell');
+                if (highlightSubject) {
+                    // 将单元格内的换行符、斜杠、空格全部去掉，变成纯文本（如“语文语文”）
+                    const cleanText = td.innerText.replace(/[\n\r\/\s]/g, '');
+                    // 如果纯文本中包含了高亮科目（如“语文”）
+                    if (cleanText.includes(highlightSubject)) {
+                        td.classList.add('highlight-cell');
+                    }
+                }
+            });
+        }
+
+        function updateTitles() {
+            document.getElementById('displayScheduleName').innerText = `实验初中作息时间课程表（${document.getElementById('scheduleName').value || '作息时间'}）`;
+            document.getElementById('displayClass1Name').innerText = `${document.getElementById('class1Name').value || '班级一'}课程表`;
+            document.getElementById('displayClass2Name').innerText = `${document.getElementById('class2Name').value || '班级二'}课程表`;
+        }
+
+        function bindEvents() {
+            document.getElementById('scheduleName').addEventListener('input', () => { updateTitles(); saveToLocalStorage(); });
+            document.getElementById('class1Name').addEventListener('input', () => { updateTitles(); saveToLocalStorage(); });
+            document.getElementById('class2Name').addEventListener('input', () => { updateTitles(); saveToLocalStorage(); });
+            document.getElementById('addSubjectBtn').addEventListener('click', addSubject);
+            document.getElementById('newSubjectInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') addSubject(); });
+            
+            document.getElementById('highlightSelect').addEventListener('change', (e) => {
+                highlightSubject = e.target.value; applyHighlight(); saveToLocalStorage();
+            });
+
+            const toggleBtn = document.getElementById('toggleEditBtn');
+            const wrapper = document.getElementById('timetableWrapper');
+            
+            toggleBtn.addEventListener('click', () => {
+                isEditMode = !isEditMode;
+                if (isEditMode) {
+                    toggleBtn.innerHTML = '🔒 锁定表格（禁止修改）';
+                    toggleBtn.className = 'btn btn-red';
+                    wrapper.classList.add('edit-mode');
+                    document.querySelectorAll('#timetableBody td').forEach(td => {
+                        if (!td.classList.contains('special-row')) td.setAttribute('contenteditable', 'true');
+                    });
+                } else {
+                    toggleBtn.innerHTML = '🔓 开启编辑模式';
+                    toggleBtn.className = 'btn btn-gray';
+                    wrapper.classList.remove('edit-mode');
+                    document.querySelectorAll('#timetableBody td').forEach(td => td.setAttribute('contenteditable', 'false'));
+                }
+                saveToLocalStorage();
+            });
+
+            document.getElementById('exportBtn').addEventListener('click', () => {
+                if (isEditMode) toggleBtn.click();
+                const wrapper = document.getElementById('timetableWrapper');
+                if (document.activeElement) document.activeElement.blur();
+
+                html2canvas(wrapper, { scale: 2, backgroundColor: '#ffffff', logging: false }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `实验初中_${document.getElementById('scheduleName').value || '作息时间'}_课程表.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                });
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                if (confirm('⚠️ 确定要恢复默认设置吗？所有修改将丢失！')) {
+                    localStorage.removeItem('timetableData'); location.reload();
+                }
+            });
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('timetableData', JSON.stringify({
+                version: DATA_VERSION, // 保存版本号
+                scheduleName: document.getElementById('scheduleName').value,
+                class1: document.getElementById('class1Name').value,
+                class2: document.getElementById('class2Name').value,
+                teachers, subjects, rowsConfig: currentRowsConfig, highlightSubject
+            }));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('timetableData');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    // 版本不一致时，强制重置数据
+                    if (data.version !== DATA_VERSION) {
+                        console.log("检测到旧版本数据，正在重置...");
+                        localStorage.removeItem('timetableData');
+                        return;
+                    }
+                    if(data.scheduleName) document.getElementById('scheduleName').value = data.scheduleName;
+                    if(data.class1) document.getElementById('class1Name').value = data.class1;
+                    if(data.class2) document.getElementById('class2Name').value = data.class2;
+                    teachers = data.teachers || teachers;
+                    subjects = data.subjects || subjects;
+                    highlightSubject = data.highlightSubject || '';
+                    if (data.rowsConfig && data.rowsConfig.length > 0) currentRowsConfig = data.rowsConfig;
+                } catch (e) { console.error("加载本地数据失败", e); }
+            }
+            updateTitles();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
